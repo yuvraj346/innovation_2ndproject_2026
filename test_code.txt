@@ -1,0 +1,62 @@
+// -------- PIN DEFINITIONS --------
+#define RELAY1_PIN 27        // Relay 1 → Valve 1 (Healthy water)
+#define RELAY2_PIN 26        // Relay 2 → Valve 2 (Contaminated water)
+#define TDS_SENSOR_PIN 35    // TDS Sensor ADC pin
+
+// -------- TDS SETTINGS --------
+#define TDS_THRESHOLD 400    // Contamination threshold
+#define SENSOR_MIN_VALID 100 // Below this = sensor not in water
+
+// -------- RELAY LOGIC (ACTIVE LOW) --------
+#define RELAY_ON  LOW
+#define RELAY_OFF HIGH
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(RELAY1_PIN, OUTPUT);
+  pinMode(RELAY2_PIN, OUTPUT);
+
+  // -------- SAFE STARTUP STATE --------
+  digitalWrite(RELAY1_PIN, RELAY_OFF);
+  digitalWrite(RELAY2_PIN, RELAY_OFF);
+
+  Serial.println("System Starting...");
+  Serial.println("All valves OFF (startup)");
+
+  // -------- ADC & SENSOR WARM-UP --------
+  delay(5000);   // VERY IMPORTANT (do not remove)
+
+  Serial.println("System Ready. Insert TDS sensor into water.");
+}
+
+void loop() {
+  int tdsValue = analogRead(TDS_SENSOR_PIN);
+
+  Serial.print("TDS Value: ");
+  Serial.print(tdsValue);
+
+  // -------- SENSOR NOT IN WATER --------
+  if (tdsValue < SENSOR_MIN_VALID) {
+    digitalWrite(RELAY1_PIN, RELAY_OFF);
+    digitalWrite(RELAY2_PIN, RELAY_OFF);
+
+    Serial.println(" | SENSOR NOT IN WATER → ALL VALVES OFF");
+  }
+  // -------- CONTAMINATED WATER --------
+  else if (tdsValue > TDS_THRESHOLD) {
+    digitalWrite(RELAY1_PIN, RELAY_OFF);
+    digitalWrite(RELAY2_PIN, RELAY_ON);
+
+    Serial.println(" | CONTAMINATED → Valve 2 ON");
+  }
+  // -------- HEALTHY WATER --------
+  else {
+    digitalWrite(RELAY1_PIN, RELAY_ON);
+    digitalWrite(RELAY2_PIN, RELAY_OFF);
+
+    Serial.println(" | HEALTHY → Valve 1 ON");
+  }
+
+  delay(2000); // Check every 2 seconds
+}
